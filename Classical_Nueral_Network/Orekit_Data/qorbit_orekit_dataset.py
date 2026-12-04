@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Generate synthetic two-body orbit-propagation training data with Orekit.
 
 Each CSV row is one supervised example:
