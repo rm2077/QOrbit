@@ -39,6 +39,7 @@ from org.orekit.frames import FramesFactory  # noqa: E402
 from org.orekit.orbits import KeplerianOrbit, OrbitType, PositionAngleType  # noqa: E402
 from org.orekit.propagation import SpacecraftState  # noqa: E402
 from org.orekit.propagation.numerical import NumericalPropagator  # noqa: E402
+from org.orekit.forces.gravity import NewtonianAttraction  # noqa: E402
 from org.orekit.time import AbsoluteDate, TimeScalesFactory  # noqa: E402
 from org.orekit.utils import Constants, PVCoordinates  # noqa: E402
 from org.hipparchus.geometry.euclidean.threed import Vector3D  # noqa: E402
@@ -127,9 +128,9 @@ def make_numerical_propagator(initial_orbit: KeplerianOrbit, position_tol_m: flo
     propagator = NumericalPropagator(integrator)
     propagator.setOrbitType(OrbitType.CARTESIAN)
     propagator.setInitialState(SpacecraftState(initial_orbit, SPACECRAFT_MASS_KG))
-    # setMu adds the Newtonian central-attraction force model. No J2, drag,
-    # third-body, SRP, or other perturbation models are added.
-    propagator.setMu(MU_M3_S2)
+    # Add Newtonian central attraction only. No J2, drag, third-body,
+    # SRP, or other perturbation models are added.
+    propagator.addForceModel(NewtonianAttraction(MU_M3_S2))
     return propagator
 
 
