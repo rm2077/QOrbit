@@ -57,26 +57,75 @@ class OrbitFFNN(nn.Module):
         return self.network(x)
 
 
-def split_indices(df: pd.DataFrame, seed: int):
+def split_indices(df, seed=42):
+    """
+    Split by orbit_id, stratified by orbit_class.
+
+    Each orbit belongs to exactly one of:
+    training, validation, or testing.
+    """
+
+    if "orbit_id" not in df.columns:
+        raise ValueError("Dataset must contain orbit_id.")
+
+    if "orbit_class" not in df.columns:
+        raise ValueError("Dataset must contain orbit_class.")
+
     rng = np.random.default_rng(seed)
-    n = len(df)
-    if "orbit_id" in df.columns:
-        groups = np.array(df["orbit_id"].drop_duplicates().tolist(), dtype=object)
-        if len(groups) < 3:
-            raise ValueError("Need at least 3 distinct orbit_id groups for group-wise train/val/test split.")
-        rng.shuffle(groups)
-        n_train = max(1, int(0.70 * len(groups)))
-        n_val = max(1, int(0.15 * len(groups)))
-        train_g, val_g, test_g = groups[:n_train], groups[n_train:n_train+n_val], groups[n_train+n_val:]
-        ids = df["orbit_id"].to_numpy()
-        return (np.flatnonzero(np.isin(ids, train_g)),
-                np.flatnonzero(np.isin(ids, val_g)),
-                np.flatnonzero(np.isin(ids, test_g)))
-    order = rng.permutation(n)
-    a, b = int(.70*n), int(.85*n)
-    print("WARNING: orbit_id absent; using row-wise split. This can leak samples\n"
-          "from the same trajectory across splits. Prefer orbit_id group splitting.")
-    return order[:a], order[a:b], order[b:]
+
+    # Each orbit must belong to exactly one class
+    groups = df[["orbit_id", "orbit_class"]].drop_duplicates()
+
+    if groups["orbit_id"].duplicated().any():
+        raise ValueError(
+            "An orbit_id appears under multiple orbit classes."
+        )
+
+    train_orbits = []
+    val_orbits = []
+    test_orbits = []
+
+    for orbit_class, group in groups.groupby("orbit_class"):
+
+        orbit_ids = group["orbit_id"].to_numpy().copy()
+        rng.shuffle(orbit_ids)
+
+        n = len(orbit_ids)
+
+        if n < 3:
+            raise ValueError(
+                f"Class {orbit_class} has fewer than 3 orbits."
+            )
+
+        # Approximately 60% / 20% / 20%
+        n_test = max(1, round(0.20 * n))
+        n_val = max(1, round(0.20 * n))
+        n_train = n - n_val - n_test
+
+        if n_train < 1:
+            raise ValueError(
+                f"Not enough orbits in class {orbit_class}."
+            )
+
+        train_orbits.extend(orbit_ids[:n_train])
+        val_orbits.extend(
+            orbit_ids[n_train:n_train + n_val]
+        )
+        test_orbits.extend(orbit_ids[n_train + n_val:])
+
+    train_idx = np.flatnonzero(
+        df["orbit_id"].isin(train_orbits).to_numpy()
+    )
+
+    val_idx = np.flatnonzero(
+        df["orbit_id"].isin(val_orbits).to_numpy()
+    )
+
+    test_idx = np.flatnonzero(
+        df["orbit_id"].isin(test_orbits).to_numpy()
+    )
+
+    return train_idx, val_idx, test_idx
 
 
 def main():
