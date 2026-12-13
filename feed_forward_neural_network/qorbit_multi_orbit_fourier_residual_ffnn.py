@@ -231,7 +231,7 @@ best_state = None
 best_epoch = 0
 epochs_without_improvement = 0
 
-# NEW: Store loss history for every epoch
+# Store loss history for every epoch
 loss_history = []
 
 train_start = time.time()
@@ -291,7 +291,7 @@ for epoch in range(1, EPOCHS + 1):
 
 training_time = time.time() - train_start
 
-# NEW: Convert history to a DataFrame and save it
+# Convert history to a DataFrame and save it
 history_df = pd.DataFrame(loss_history)
 
 history_path = (
@@ -391,7 +391,7 @@ torch.save({
     "test_orbits": sorted(test_orbits),
     "parameter_count": parameter_count,
 
-    # NEW: Include loss history in the checkpoint
+    # Include loss history in the checkpoint
     "loss_history": loss_history
 
 }, save_path)
