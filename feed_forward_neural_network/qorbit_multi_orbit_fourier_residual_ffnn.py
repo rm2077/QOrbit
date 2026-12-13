@@ -263,7 +263,7 @@ for epoch in range(1, EPOCHS + 1):
 
     train_loss = float(np.mean(batch_losses))
 
-    # NEW: Record both losses for this epoch
+    # Record both losses for this epoch
     loss_history.append({
         "epoch": epoch,
         "train_mse_scaled": train_loss,
